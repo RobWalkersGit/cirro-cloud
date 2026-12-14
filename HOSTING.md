@@ -1,103 +1,61 @@
-# Hosting cirro-cloud.com
+# cirro-cloud.com — hosting & video asset notes (v2)
 
-A static landing page: one HTML file, a poster image, and a silent looping background video. Ready to deploy free with no ads on **GitHub Pages** (or any static host such as Cloudflare Pages, Netlify, Vercel, or S3 + CloudFront).
+Single static page: `index.html` + video/poster assets. Hosted free, ad-free, on **GitHub Pages**
+(repo `RobWalkersGit/cirro-cloud`, branch `main`, root). DNS is on Cloudflare (DNS-only records pointing at GitHub);
+HTTPS is Let's Encrypt via Pages, auto-renewing. Do not change DNS to update the site — just push files.
 
-## Deploying on GitHub Pages (free, no ads)
+## The video (v2: pure cirrus, no aircraft parts)
+Generated with Grok Imagine (text-to-video, 1080p, 15 s, 24 fps), one take per orientation (16:9 and 9:16),
+open sky only. Both takes were checked frame by frame: no cockpit, windshield, pillars, wings, text or artifacts.
+The loop is made with an ffmpeg 1.5 s crossfade of the end into the start (final length 13.46 s).
 
-This folder already includes:
-- `CNAME` containing `cirro-cloud.com`
-- `.nojekyll` so GitHub Pages serves static files directly without Jekyll processing
+**Resolution, honestly:** the generator's native output is 1920x1056 (landscape) and 1056x1920 (portrait).
+`hero-2560.*` (2560x1440) is a lanczos **upscale** of the landscape take (after a slight 1878x1056 crop to 16:9);
+`hero.*` (1920x1080) is a ~2% lanczos upscale of the same crop; `hero-mobile.*` is downscaled. The portrait files are native.
 
-Steps for GitHub account `RobWalkersGit`:
+| File | Size px | Use | MP4 (H.264) | WebM (VP9) |
+|---|---|---|---|---|
+| hero-2560 | 2560x1440 (upscaled) | desktop screens wider than 1920 device px | 2.9 MB | 0.9 MB |
+| hero | 1920x1080 | normal desktop / laptop | 1.4 MB | 0.57 MB |
+| hero-mobile | 960x540 | landscape phones, windows <= 900 px wide | 0.35 MB | 0.20 MB |
+| hero-portrait | 1056x1920 (native) | portrait phones / tablets | 1.7 MB | 0.61 MB |
+| hero-portrait-small | 576x1024 | portrait with Save-Data / 2G-3G / tiny screens | 0.36 MB | 0.24 MB |
+| poster.jpg / poster-portrait.jpg | 1920x1080 / 1056x1920 | first paint, reduced motion, autoplay blocked | 47 KB / 62 KB | |
 
-1. Create a public repository named `cirro-cloud` at `https://github.com/new`.
-2. Push the contents of this folder to the `main` branch root:
-   - `index.html`, `hero.mp4`, `hero.webm`, `hero-mobile.mp4`, `hero-mobile.webm`, `poster.jpg`, `CNAME`, `.nojekyll`, `HOSTING.md`
-3. In the repository go to **Settings → Pages**:
-   - **Source**: Deploy from a branch
-   - **Branch**: `main`, folder `/ (root)` → **Save**
-   - Your default live URL will be `https://robwalkersgit.github.io/cirro-cloud/` until the custom domain DNS resolves, at which point `https://cirro-cloud.com` serves the root.
-4. Confirm **Custom domain** shows `cirro-cloud.com` (populated from `CNAME`).
-5. Once DNS resolves (see below) and GitHub issues the TLS certificate, check **Enforce HTTPS**.
+MP4: H.264 High, CRF 24-29 with a max-rate cap, `+faststart`, AAC 64 kbps. WebM: VP9 constrained-quality, Opus 48 kbps.
+Every file includes the audio track.
 
-### GitHub Pages notes & limits
-- GitHub Pages serves over Fastly CDN with proper `video/mp4`, `video/webm`, `image/jpeg` MIME types and HTTP `206 Partial Content` (`Accept-Ranges: bytes`) support for video seeking/streaming.
-- Total site size here is ~6.8 MB (well below GitHub Pages' 1 GB site limit and GitHub's 100 MB per-file limit).
-- Bandwidth soft limit is 100 GB/month; if traffic outgrows that, move the video files to Cloudflare R2 (zero egress) or Cloudflare Pages (unlimited static bandwidth).
+## How the source is chosen
+`index.html` has a small script (no <source media>, which is inconsistent on <video>). It picks a file from the window size:
+portrait (height > width) -> `hero-portrait` (or `-small` if Save-Data/slow network or < 620 device px wide);
+landscape <= 900 px wide -> `hero-mobile`; > 1920 device px (dpr capped at 2) -> `hero-2560`; otherwise `hero`.
+Format: MP4 if the browser says it can play H.264, else WebM; if the first choice errors, it tries the other.
+It re-picks (debounced) on resize/rotation and keeps the playback position. With JS disabled, a `<noscript>` plain video of `hero.mp4` is used.
 
-## DNS records for `cirro-cloud.com`
+## Layout
+Video is `position: fixed; inset: 0; width: 100%`, height `100vh` -> `100svh` -> `100dvh` (best supported wins), `object-fit: cover;
+object-position: center`; html/body are `overflow: hidden` with background #0a427e plus the poster, so there are no bars, scrollbars or distortion.
+Viewport meta: `width=device-width, initial-scale=1, viewport-fit=cover`. The wordmark "cirro cloud" is centered with
+safe-area-inset padding, weight 200, 58% white, sized with clamp().
 
-At your domain registrar, configure these DNS records (remove any conflicting parking A/CNAME records first):
+## Audio behavior (and why)
+Browsers only autoplay **muted** video, and the page has no buttons, so: it autoplays muted; on the first
+`pointerdown`, `keydown` or `touchstart` anywhere it sets `video.volume = 0.5` and `muted = false`.
+The take's own audio was near-silent (about -39 dB mean), so the files carry a synthesized, seamlessly looped soft wind bed
+(filtered brown/pink noise, slow swell, its own 1.5 s crossfade) baked in at about **-6 dB** (about -28 dB mean), so it is
+never loud, and the 0.5 volume halves it again. If you do not want sound at all, remove the `unmute` block in the script.
+Reduced motion: the video is never loaded; the poster shows. Autoplay blocked or iOS Low Power Mode: the poster stays and playback starts on first touch.
 
-### Apex domain (`cirro-cloud.com` / `@`)
+## Swap the video
+1. Make a seamless loop (crossfade end into start), then encode each size above (keep names, MP4 with `-movflags +faststart`).
+2. Replace the files in this folder and regenerate `poster.jpg` and `poster-portrait.jpg` from a frame.
+3. **Bump `V` in the script in `index.html` and the `?v=` on the poster URLs** (currently 2). `git add -A && git commit && git push`.
 
-| Type | Host / Name | Value |
-| --- | --- | --- |
-| `A` | `@` | `185.199.108.153` |
-| `A` | `@` | `185.199.109.153` |
-| `A` | `@` | `185.199.110.153` |
-| `A` | `@` | `185.199.111.153` |
-| `AAAA` | `@` | `2606:50c0:8000::153` |
-| `AAAA` | `@` | `2606:50c0:8001::153` |
-| `AAAA` | `@` | `2606:50c0:8002::153` |
-| `AAAA` | `@` | `2606:50c0:8003::153` |
+## Cache notes
+GitHub Pages serves assets with `Cache-Control: max-age=600` and supports range requests (needed for video seeking).
+Because file names are reused, the `?v=2` query string is what forces browsers/CDNs to refetch after an update; without bumping it,
+visitors may see the old video for up to 10 minutes or longer in aggressive caches. Pages builds take about 1 minute after a push.
+Files must stay under GitHub's 100 MB limit (the whole site is about 9 MB).
 
-### `www` subdomain
-
-| Type | Host / Name | Value |
-| --- | --- | --- |
-| `CNAME` | `www` | `robwalkersgit.github.io` |
-
-GitHub Pages automatically redirects `www.cirro-cloud.com` to `cirro-cloud.com` when `CNAME` contains `cirro-cloud.com`.
-
-After DNS propagates (usually 5–30 minutes, check with `dig cirro-cloud.com +short`), return to **Settings → Pages** and enable **Enforce HTTPS**.
-
-## Self-hosting / other CDNs (if not using GitHub Pages)
-
-### MIME types
-| File | Content-Type |
-| --- | --- |
-| `index.html` | `text/html; charset=utf-8` |
-| `hero.webm`, `hero-mobile.webm` | `video/webm` |
-| `hero.mp4`, `hero-mobile.mp4` | `video/mp4` |
-| `poster.jpg` | `image/jpeg` |
-
-### Byte-range requests & faststart
-Origins/CDNs must answer `Range` requests with `206 Partial Content` and `Accept-Ranges: bytes`. Both MP4 files are encoded with `-movflags +faststart` (`moov` atom at the start) so playback begins immediately.
-
-### Cache headers
-```
-index.html                              Cache-Control: public, max-age=300, must-revalidate
-hero*.mp4, hero*.webm, poster.jpg       Cache-Control: public, max-age=31536000, immutable
-```
-If you replace a clip, rename the file (e.g. `hero-v3.mp4`) and update `<source>` in `index.html` or purge the CDN.
-
-## Video specs & iOS autoplay behavior
-
-Current encodes (14.5 s, silent, 24 fps):
-- `hero.mp4` — 1920×1080, H.264, ~3.3 MB
-- `hero.webm` — 1920×1080, VP9, ~2.1 MB
-- `hero-mobile.mp4` — 960×540, ~0.7 MB
-- `hero-mobile.webm` — 960×540, ~0.6 MB
-- `poster.jpg` — first frame of the loop, ~161 KB
-
-The `<video>` element sets `autoplay muted loop playsinline`, which Safari requires for silent autoplay. Under iOS Low Power Mode or `prefers-reduced-motion: reduce`, playback is paused/blocked and `poster.jpg` remains visible as a still background (matching `background-color: #0a427e`).
-
-## Swapping in a different clip
-
-```bash
-# MP4 (H.264, yuv420p, faststart, CRF 23–26, under ~8 MB)
-ffmpeg -i loop.mp4 -c:v libx264 -profile:v high -pix_fmt yuv420p \
-  -crf 24 -preset slow -movflags +faststart -an hero.mp4
-
-# WebM (VP9)
-ffmpeg -i loop.mp4 -c:v libvpx-vp9 -b:v 0 -crf 33 -pix_fmt yuv420p \
-  -row-mt 1 -deadline good -an hero.webm
-
-# Mobile variant (960×540)
-ffmpeg -i loop.mp4 -vf scale=960:540 -c:v libx264 -profile:v high \
-  -pix_fmt yuv420p -crf 25 -preset slow -movflags +faststart -an hero-mobile.mp4
-
-# Poster frame
-ffmpeg -i loop.mp4 -frames:v 1 -q:v 3 poster.jpg
-```
+## Files in this folder
+`index.html`, `hero*.mp4`, `hero*.webm`, `poster.jpg`, `poster-portrait.jpg`, `CNAME` (cirro-cloud.com), `.nojekyll`, `HOSTING.md`.

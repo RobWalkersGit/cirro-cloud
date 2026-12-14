@@ -3,27 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>cirro</title>
-  <meta name="description" content="cirro — above the cirrus.">
+  <title>cirro cloud</title>
+  <meta name="description" content="cirro cloud — high above the cirrus.">
   <meta name="theme-color" content="#0a427e">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="cirro">
+  <meta name="apple-mobile-web-app-title" content="cirro cloud">
   <link rel="canonical" href="https://cirro-cloud.com/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://cirro-cloud.com/">
-  <meta property="og:title" content="cirro">
-  <meta property="og:description" content="cirro — above the cirrus.">
-  <meta property="og:image" content="https://cirro-cloud.com/poster.jpg">
+  <meta property="og:title" content="cirro cloud">
+  <meta property="og:description" content="cirro cloud — high above the cirrus.">
+  <meta property="og:image" content="https://cirro-cloud.com/poster.jpg?v=2">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="cirro">
-  <meta name="twitter:description" content="cirro — above the cirrus.">
-  <meta name="twitter:image" content="https://cirro-cloud.com/poster.jpg">
+  <meta name="twitter:title" content="cirro cloud">
+  <meta name="twitter:description" content="cirro cloud — high above the cirrus.">
+  <meta name="twitter:image" content="https://cirro-cloud.com/poster.jpg?v=2">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a427e'/%3E%3Cpath d='M4 21c6-8 18-8 24 0' fill='none' stroke='%23fff' stroke-opacity='.45' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="poster.jpg?v=2" media="(orientation: landscape)">
+  <link rel="preload" as="image" href="poster-portrait.jpg?v=2" media="(orientation: portrait)">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -31,142 +33,155 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background-color: #0a427e;
-      background-image: url("poster.jpg");
+      background-image: url("poster.jpg?v=2");
       background-size: cover;
-      background-position: center;
+      background-position: center center;
       background-repeat: no-repeat;
       color: #fff;
     }
-
-    body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      min-height: 100svh;
+    @media (orientation: portrait) {
+      html, body { background-image: url("poster-portrait.jpg?v=2"); }
     }
 
+    /* Full-bleed video: fixed to the viewport, cover-cropped, never letterboxed. */
     video.bg {
       position: fixed;
       inset: 0;
       display: block;
       width: 100%;
       height: 100%;
-      width: 100vw;
       height: 100vh;
-      height: 100dvh;
       height: 100svh;
+      height: 100dvh;
       object-fit: cover;
       object-position: center center;
+      background: #0a427e;
+      opacity: 0;
+      transition: opacity 1.2s ease;
       pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
+    video.bg.on { opacity: 1; }
 
+    /* Wordmark: centered, thin, light, low opacity. */
     h1 {
       position: fixed;
       inset: 0;
       z-index: 1;
       display: grid;
       place-items: center;
-      margin: 0;
       padding:
-        max(1.5rem, env(safe-area-inset-top, 0px))
-        max(1.5rem, env(safe-area-inset-right, 0px))
-        max(1.5rem, env(safe-area-inset-bottom, 0px))
-        max(1.5rem, env(safe-area-inset-left, 0px));
-      font-family: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, sans-serif;
+        max(1rem, env(safe-area-inset-top, 0px))
+        max(1rem, env(safe-area-inset-right, 0px))
+        max(1rem, env(safe-area-inset-bottom, 0px))
+        max(1rem, env(safe-area-inset-left, 0px));
+      font-family: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
       font-weight: 200;
-      font-size: clamp(1.75rem, 2.2vw + 1.15rem, 3.75rem);
-      font-style: normal;
-      letter-spacing: 0.58em;
-      margin-right: -0.58em;
+      font-size: clamp(1.25rem, 1.4vw + 0.95rem, 3.5rem);
       line-height: 1;
+      letter-spacing: 0.5em;
+      text-indent: 0.5em; /* balances the trailing letter-space so the text is optically centered */
+      white-space: nowrap;
       text-transform: lowercase;
-      color: rgba(255, 255, 255, 0.30);
-      text-shadow: 0 0 48px rgba(4, 20, 44, 0.22);
+      color: rgba(255, 255, 255, 0.58);
+      text-shadow: 0 0 1.5em rgba(10, 66, 126, 0.35);
       pointer-events: none;
-      user-select: none;
       -webkit-user-select: none;
-      animation: wordmark-in 2.8s ease-out both;
-    }
-
-    @keyframes wordmark-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      user-select: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      h1 { animation: none; }
+      video.bg { display: none; }
     }
   </style>
 </head>
 <body>
-  <video
-    id="bg"
-    class="bg"
-    autoplay
-    muted
-    loop
-    playsinline
-    webkit-playsinline
-    preload="auto"
-    poster="poster.jpg"
-    aria-hidden="true"
-    disablepictureinpicture
-    disableremoteplayback
-  >
-    <source src="hero-mobile.webm" type="video/webm" media="(max-width: 900px)">
-    <source src="hero-mobile.mp4" type="video/mp4" media="(max-width: 900px)">
-    <source src="hero.webm" type="video/webm">
-    <source src="hero.mp4" type="video/mp4">
-  </video>
-  <h1>cirro</h1>
+  <video class="bg" id="bg" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+  <h1>cirro cloud</h1>
+
+  <noscript>
+    <style>video.bg { display: none; } #ns { position: fixed; inset: 0; width: 100%; height: 100dvh; object-fit: cover; }</style>
+    <video id="ns" autoplay muted loop playsinline poster="poster.jpg?v=2"><source src="hero.mp4?v=2" type="video/mp4"></video>
+  </noscript>
+
   <script>
-    (function () {
-      var video = document.getElementById("bg");
-      if (!video) return;
+  (function () {
+    var V = "2";                       // bump to bust caches when the video files change
+    var v = document.getElementById("bg");
+    var mq = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
 
-      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Reduced motion: poster only, no video download.
+    if (mq("(prefers-reduced-motion: reduce)")) return;
 
-      function freeze() {
-        video.pause();
-        video.removeAttribute("autoplay");
-        try { video.currentTime = 0; } catch (err) {}
-        video.style.visibility = "hidden";
-      }
+    var canWebm = !!v.canPlayType && /(probably|maybe)/.test(v.canPlayType('video/webm; codecs="vp9, opus"'));
+    var canMp4  = !!v.canPlayType && /(probably|maybe)/.test(v.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"'));
+    var ext = canMp4 ? "mp4" : (canWebm ? "webm" : "mp4");
 
-      function tryPlay() {
-        if (reduce.matches) {
-          freeze();
-          return;
-        }
-        video.style.visibility = "";
-        var playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(function () {
-            /* Autoplay blocked (iOS Low Power Mode, etc.). Poster remains. */
-          });
-        }
-      }
+    function slow() {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      return !!c && (c.saveData || /(^|-)2g$|3g/.test(c.effectiveType || ""));
+    }
+    function pick() {
+      var w = window.innerWidth, h = window.innerHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var portrait = h > w;
+      if (portrait) return slow() || w * dpr < 620 ? "hero-portrait-small" : "hero-portrait";
+      if (slow() || w <= 900)  return "hero-mobile";   // phones in landscape, small windows
+      if (w * dpr > 1920)       return "hero-2560";    // large / hi-dpi desktop screens
+      return "hero";
+    }
 
-      if (reduce.matches) {
-        freeze();
-      } else {
-        tryPlay();
-        video.addEventListener("canplay", tryPlay);
-        document.addEventListener("visibilitychange", function () {
-          if (!document.hidden) tryPlay();
-        });
-        window.addEventListener("pageshow", tryPlay);
-        setTimeout(tryPlay, 300);
-        setTimeout(tryPlay, 1200);
-      }
+    var current = "";
+    function load(force) {
+      var name = pick();
+      if (name === current && !force) return;
+      var t = current ? v.currentTime : 0;
+      var wasOn = v.classList.contains("on");
+      current = name;
+      v.poster = (name.indexOf("portrait") > -1 ? "poster-portrait.jpg?v=" : "poster.jpg?v=") + V;
+      v.src = name + "." + ext + "?v=" + V;
+      v.load();
+      v.addEventListener("loadedmetadata", function seek() {
+        v.removeEventListener("loadedmetadata", seek);
+        try { if (t && v.duration) v.currentTime = t % v.duration; } catch (e) {}
+        play();
+      });
+      if (!wasOn) v.classList.remove("on");
+    }
 
-      if (typeof reduce.addEventListener === "function") {
-        reduce.addEventListener("change", function () {
-          if (reduce.matches) freeze();
-          else tryPlay();
-        });
-      }
-    })();
+    function play() {
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { /* autoplay blocked / Low Power Mode: poster stays, retried on first interaction */ });
+    }
+
+    v.addEventListener("playing", function () { v.classList.add("on"); });
+    v.addEventListener("error", function () {
+      // Fall back to the other container if the first choice failed.
+      if (ext === "mp4" && canWebm) { ext = "webm"; load(true); }
+      else if (ext === "webm") { ext = "mp4"; canWebm = false; load(true); }
+    });
+
+    // Audio: autoplays muted (the only thing browsers allow); unmute to half volume on first interaction.
+    function unmute() {
+      ["pointerdown", "keydown", "touchstart"].forEach(function (e) { window.removeEventListener(e, unmute, true); });
+      v.volume = 0.5;
+      v.muted = false;
+      if (v.paused) play();
+      else { var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; }); }
+    }
+    ["pointerdown", "keydown", "touchstart"].forEach(function (e) { window.addEventListener(e, unmute, { capture: true, passive: true }); });
+
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && v.paused) play(); });
+    var rt; function onResize() { clearTimeout(rt); rt = setTimeout(function () { load(false); }, 250); }
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+
+    v.muted = true; v.volume = 0.5;
+    load(true);
+  })();
   </script>
 </body>
 </html>
